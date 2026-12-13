@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Hesap Makinesi – Günlük Geçmiş</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hesap">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#2f5bea">
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#16181d;--mut:#6b7280;--line:#e3e5ea;--key:#eef0f4;--op:#dfe6ff;--acc:#2f5bea;--accink:#fff;--warn:#c0392b;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101216;--card:#1a1d24;--ink:#eceef3;--mut:#8f97a6;--line:#2a2f3a;--key:#252a34;--op:#2b3558;--acc:#5b82ff;--accink:#fff;--warn:#ff7a6b}}
+:root[data-theme="dark"]{--bg:#101216;--card:#1a1d24;--ink:#eceef3;--mut:#8f97a6;--line:#2a2f3a;--key:#252a34;--op:#2b3558;--acc:#5b82ff;--accink:#fff;--warn:#ff7a6b}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:920px;margin:0 auto;padding:20px 16px 40px;display:grid;gap:16px;grid-template-columns:minmax(0,340px) minmax(0,1fr);align-items:start}
+@media (max-width:720px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+h1{font-size:18px;margin:0 0 2px}h2{font-size:16px;margin:0}
+.sub{color:var(--mut);font-size:13px}
+.screen{background:var(--bg);border-radius:12px;padding:12px 14px;margin:12px 0;text-align:right;min-height:84px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
+.prev{color:var(--mut);font-size:14px;min-height:20px;overflow-wrap:anywhere}
+.cur{font-size:30px;font-weight:600;overflow-wrap:anywhere;line-height:1.15}
+.cur.err{color:var(--warn);font-size:22px}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.keys button{font:inherit;font-size:22px;padding:16px 0;border:0;border-radius:14px;background:var(--key);color:var(--ink);cursor:pointer;transition:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.keys button.dn{filter:brightness(.86);transform:scale(.96)}
+body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.keys .op{background:var(--op)}.keys .eq{background:var(--acc);color:var(--accink)}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.stat{background:var(--bg);border-radius:10px;padding:6px 10px;font-size:13px;color:var(--mut)}
+.stat b{color:var(--ink)}
+.list{max-height:420px;overflow-y:auto;border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:62px 1fr auto;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer;align-items:baseline}
+.row:hover{background:var(--bg)}
+.t{color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
+.e{overflow-wrap:anywhere}
+.r{font-weight:600;font-variant-numeric:tabular-nums}
+.empty{color:var(--mut);padding:28px 0;text-align:center}
+.act{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn{font:inherit;font-size:15px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+.btn:disabled{opacity:.5;cursor:default}
+.note{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--bg);font-size:14px}
+.note[hidden]{display:none}
+.note .btn{margin:8px 6px 0 0;padding:6px 10px;font-size:14px}
+.ov{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.ov[hidden]{display:none}
+.ov .card{width:100%;max-width:380px}
+.ov input{width:100%;font:inherit;font-size:18px;padding:12px;margin:14px 0 6px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.ov .btn{width:100%;margin-top:10px}
+.er{color:var(--warn);font-size:13px}
+.er[hidden]{display:none}
+.lnk{font:inherit;font-size:13px;background:none;border:0;padding:0;color:var(--acc);cursor:pointer;text-decoration:underline}
+#vw{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+#vw[hidden]{display:none}
+#vw .bar{display:flex;gap:8px;flex-wrap:wrap;padding:10px 12px;background:var(--card);border-bottom:1px solid var(--line)}
+#vw .bar .btn{padding:8px 12px;font-size:14px}
+#vw .msg{padding:8px 12px;font-size:13px;color:var(--mut);background:var(--card)}
+#pages{overflow:auto;padding:12px;display:grid;gap:12px;justify-items:center}
+#pages img{width:100%;max-width:640px;height:auto;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.25)}
+@media print{main,.ov{display:none!important}#vw{position:static;background:#fff;display:block}#vw .bar,#vw .msg{display:none}#pages{display:block;padding:0}#pages img{max-width:none;width:100%;box-shadow:none;page-break-after:always}}
+</style>
+</head>
+<body>
+<main>
+<section class="card">
+  <h1>Hesap Makinesi</h1>
+  <div class="sub">Klavyeyi de kullanabilirsiniz</div>
+  <div class="sub" id="who"></div>
+  <div class="screen"><div class="prev" id="prev"></div><div class="cur" id="cur">0</div></div>
+  <div class="keys" id="keys"></div>
+</section>
+<section class="card">
+  <div class="head"><div><h2>Bugünün Geçmişi</h2><div class="sub" id="date"></div></div></div>
+  <div class="stats" id="stats"></div>
+  <div class="list" id="list"></div>
+  <div class="act">
+    <button class="btn pri" id="pdf">Günü Bitir ve PDF Al</button>
+    <button class="btn" id="clear">Geçmişi Temizle</button>
+    <button class="btn" id="bk">Yedekle</button>
+  </div>
+  <div class="note" id="note" hidden></div>
+</section>
+</main>
+<div class="ov" id="ov" hidden>
+  <div class="card">
+    <h1 id="ovt">Hoş geldiniz</h1>
+    <div class="sub" id="ovs"></div>
+    <div id="f-new">
+      <input id="nm" type="text" maxlength="60" placeholder="Ad Soyad" autocomplete="name">
+      <input id="ml" type="email" maxlength="100" placeholder="E-posta" autocomplete="email">
+      <input id="pw" type="password" maxlength="64" placeholder="Şifre (en az 4 karakter)" autocomplete="new-password">
+    </div>
+    <div id="f-res" hidden>
+      <input id="ml2" type="email" maxlength="100" placeholder="Kayıtlı e-posta" autocomplete="email">
+      <input id="pw2" type="password" maxlength="64" placeholder="Şifre" autocomplete="current-password">
+      <label class="btn" for="fl" style="display:block;text-align:center;margin-top:8px">Yedek dosyasını seç</label>
+      <input id="fl" type="file" hidden>
+      <div class="sub" id="flname" style="margin-top:6px"></div>
+    </div>
+    <div class="er" id="nmerr" hidden></div>
+    <button class="btn pri" id="nmok">Tamam</button>
+    <button class="lnk" id="swm" style="margin-top:12px"></button>
+  </div>
+</div>
+<div class="ov" id="bov" hidden>
+  <div class="card">
+    <h1>Yedekle</h1>
+    <div class="sub">Geçmişiniz şifrenizle şifrelenir. Şifrenizi unutursanız yedek açılamaz.</div>
+    <input id="bpw" type="password" maxlength="64" placeholder="Şifreniz" autocomplete="current-password">
+    <div class="er" id="berr" hidden></div>
+    <button class="btn pri" id="bsave">Dosyaya kaydet</button>
+    <button class="btn" id="bmail">E-postama gönder</button>
+    <button class="btn" id="bcancel">Vazgeç</button>
+  </div>
+</div>
+<div id="vw" hidden>
+  <div class="bar">
+    <button class="btn pri" id="vsave">PDF’i Kaydet</button>
+    <button class="btn" id="vshare">Paylaş</button>
+    <button class="btn" id="vprint">Yazdır</button>
+    <button class="btn" id="vclose">Kapat</button>
+  </div>
+  <div class="msg" id="vmsg">Rapor hazır. Kaydet düğmesi çalışmazsa Paylaş’ı deneyin veya sayfaları ekran görüntüsü olarak alın.</div>
+  <div id="pages"></div>
+</div>
+<script>
+(function(){
+var expr="",prevTxt="",err=false,hist=[],userName="";
+var $=function(i){return document.getElementById(i)};
+function dayKey(d){d=d||new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+var KEY=function(){return "hesap-"+dayKey()};
+function load(){try{var v=localStorage.getItem(KEY());hist=v?JSON.parse(v):[]}catch(e){hist=[]}}
+function save(){try{localStorage.setItem(KEY(),JSON.stringify(hist))}catch(e){}}
+function disp(s){return String(s).replace(/\*/g,"×").replace(/\//g,"÷").replace(/-/g,"−").replace(/\./g,",")}
+function fmt(n){return disp(String(parseFloat(n.toPrecision(12))))}
+function hm(t){return new Date(t).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}
+
+function calc(s){
+  var i=0;
+  function num(){var m=/^\d*\.?\d+|^\d+\.?/.exec(s.slice(i));if(!m)throw 0;i+=m[0].length;return parseFloat(m[0])}
+  function prim(){if(s[i]==="("){i++;var v=ex();if(s[i]!==")")throw 0;i++;return v}return num()}
+  function post(){var v=prim();while(s[i]==="%"){v/=100;i++}return v}
+  function un(){if(s[i]==="-"){i++;return -un()}if(s[i]==="+"){i++;return un()}return post()}
+  function term(){var v=un();while(s[i]==="*"||s[i]==="/"){var o=s[i++],r=un();v=o==="*"?v*r:v/r}return v}
+  function ex(){var v=term();while(s[i]==="+"||s[i]==="-"){var o=s[i++],r=term();v=o==="+"?v+r:v-r}return v}
+  var v=ex();if(i!==s.length)throw 0;return v}
+
+function closeParens(s){var o=(s.match(/\(/g)||[]).length-(s.match(/\)/g)||[]).length;return s+")".repeat(Math.max(0,o))}
+function render(){
+  $("cur").textContent=err?"Hata":(expr?disp(expr):"0");
+  $("cur").className="cur"+(err?" err":"");
+  var pv=prevTxt;
+  if(!err&&expr&&/[+*\/%]|.-/.test(expr)){
+    try{var lv=calc(closeParens(expr).replace(/[+\-*\/]+$/,""));if(isFinite(lv))pv="= "+fmt(lv)}catch(e){}
+  }
+  $("prev").textContent=pv;
+  var n=$("cur").textContent.length;$("cur").style.fontSize=err?"":(n>16?"20px":n>12?"24px":"");
+}
+function add(c){
+  if(err){err=false;expr=""}
+  var last=expr.slice(-1);
+  if("+-*/".indexOf(c)>-1){
+    if(!expr){if(c==="-")expr="-";render();return}
+    if("+-*/".indexOf(last)>-1)expr=expr.slice(0,-1);
+    if(last==="("&&c!=="-"){return}
+  }
+  if(c==="."){var seg=expr.split(/[^\d.]/).pop();if(seg.indexOf(".")>-1)return;if(!seg)c="0."}
+  if(/\d/.test(c)&&last===")")expr+="*";
+  if(c==="%"&&(!expr||"+-*/(".indexOf(last)>-1))return;
+  expr+=c;render();
+}
+function paren(){
+  var o=(expr.match(/\(/g)||[]).length-(expr.match(/\)/g)||[]).length,l=expr.slice(-1);
+  if(err){err=false;expr=""}
+  if(o>0&&/[\d)%]/.test(l))expr+=")";
+  else{if(/[\d)%]/.test(l))expr+="*";expr+="("}
+  render();
+}
+function back(){if(err){err=false;expr=""}else expr=expr.slice(0,-1);render()}
+function clr(){expr="";prevTxt="";err=false;render()}
+function eq(){
+  if(!expr)return;
+  var src=closeParens(expr).replace(/[+\-*/]+$/,"");
+  var v;try{v=calc(src)}catch(e){v=NaN}
+  if(!isFinite(v)){err=true;prevTxt=disp(src)+" =";render();return}
+  load();
+  var item={t:Date.now(),e:src,r:String(parseFloat(v.toPrecision(12)))};
+  hist.push(item);save();
+  prevTxt=disp(src)+" =";expr=item.r;render();renderList();
+}
+
+var layout=[["C","clr","op"],["⌫","back","op"],["%","%","op"],["÷","/","op"],
+["7"],["8"],["9"],["×","*","op"],["4"],["5"],["6"],["−","-","op"],["1"],["2"],["3"],["+","+","op"],
+["( )","paren"],["0"],[",","."],["=","eq","eq"]];
+var K=$("keys");
+layout.forEach(function(k){
+  var b=document.createElement("button");b.textContent=k[0];
+  var a=k[1]||k[0];if(k[2])b.className=k[2];
+  var hold=null,rep=null;
+  function stop(){b.classList.remove("dn");clearTimeout(hold);clearInterval(rep)}
+  b.addEventListener("pointerdown",function(e){
+    e.preventDefault();b.classList.add("dn");
+    try{if(window.AndroidApp)AndroidApp.haptic()}catch(x){}
+    if(a==="clr")clr();else if(a==="back"){back();hold=setTimeout(function(){rep=setInterval(back,60)},350)}else if(a==="paren")paren();else if(a==="eq")eq();else add(a)});
+  ["pointerup","pointercancel","pointerleave"].forEach(function(t){b.addEventListener(t,stop)});
+  b.addEventListener("contextmenu",function(e){e.preventDefault()});
+  K.appendChild(b)});
+document.addEventListener("keydown",function(e){
+  if(e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==="INPUT"||!userName)return;
+  var k=e.key;
+  if(/^\d$/.test(k))add(k);
+  else if("+-*/%".indexOf(k)>-1&&k.length===1)add(k);
+  else if(k==="."||k===",")add(".");
+  else if(k==="("||k===")")paren();
+  else if(k==="Enter"||k==="="){e.preventDefault();eq()}
+  else if(k==="Backspace")back();
+  else if(k==="Escape")clr();
+});
+
+function renderList(){
+  load();
+  $("date").textContent=new Date().toLocaleDateString("tr-TR",{day:"numeric",month:"long",year:"numeric",weekday:"long"});
+  var L=$("list");L.textContent="";
+  var st=$("stats");st.textContent="";
+  function stat(a,b){var d=document.createElement("div");d.className="stat";d.append(a+": ");var x=document.createElement("b");x.textContent=b;d.appendChild(x);st.appendChild(d)}
+  stat("İşlem",hist.length);
+  if(hist.length){stat("İlk",hm(hist[0].t));stat("Son",hm(hist[hist.length-1].t))}
+  if(!hist.length){var m=document.createElement("div");m.className="empty";m.textContent="Bugün henüz hesap yapılmadı.";L.appendChild(m)}
+  hist.slice().reverse().forEach(function(h){
+    var r=document.createElement("div");r.className="row";r.title="Sonucu kullanmak için tıklayın";
+    var t=document.createElement("span");t.className="t";t.textContent=hm(h.t);
+    var e=document.createElement("span");e.className="e";e.textContent=disp(h.e);
+    var s=document.createElement("span");s.className="r";s.textContent="= "+fmt(parseFloat(h.r));
+    r.append(t,e,s);
+    r.addEventListener("click",function(){err=false;expr=h.r;prevTxt=disp(h.e)+" =";render()});
+    L.appendChild(r)});
+  $("pdf").disabled=!hist.length;$("clear").disabled=!hist.length;
+}
+
+function note(msg,btns){
+  var n=$("note");n.textContent="";n.hidden=false;
+  var p=document.createElement("div");p.textContent=msg;n.appendChild(p);
+  (btns||[]).forEach(function(b){var x=document.createElement("button");x.className="btn";x.textContent=b[0];x.addEventListener("click",b[1]);n.appendChild(x)});
+}
+function hide(){$("note").hidden=true}
+$("clear").addEventListener("click",function(){
+  note("Bugünün tüm hesap geçmişi silinsin mi?",[["Evet, temizle",function(){hist=[];save();renderList();hide()}],["Vazgeç",hide]]);
+});
+
+/* PDF: sayfa canvas'ta çizilir (Türkçe karakter desteği için), jsPDF ile birleştirilir */
+function trunc(c,t,w){if(c.measureText(t).width<=w)return t;while(t.length>1&&c.measureText(t+"…").width>w)t=t.slice(0,-1);return t+"…"}
+function sayin(c,ff,y,size){c.save();c.font="700 "+size+"px "+ff;c.fillStyle="#2f5bea";c.textAlign="right";c.fillText(trunc(c,"SAYIN "+userName.toLocaleUpperCase("tr-TR"),700),1488,y);c.restore()}
+function buildPages(){
+  var W=1588,H=2246,S=2,pages=[],ML=100,MR=W-100,rowH=52,bottom=H-170;
+  var first=400,other=200,i=0,total=1,cap=[];
+  var n=hist.length,rem=n,c1=Math.max(1,Math.floor((bottom-first)/rowH)),c2=Math.floor((bottom-other)/rowH);
+  cap.push(Math.min(c1,n));rem-=cap[0];
+  while(rem>0){var k=Math.min(c2,rem);cap.push(k);rem-=k}
+  total=cap.length;
+  var idx=0;
+  for(var p=0;p<total;p++){
+    var cv=document.createElement("canvas");cv.width=W;cv.height=H;
+    var c=cv.getContext("2d");c.fillStyle="#fff";c.fillRect(0,0,W,H);
+    var ff='"Segoe UI",Arial,Helvetica,sans-serif';
+    var y=p===0?first:other;
+    if(p===0){
+      c.fillStyle="#2f5bea";c.fillRect(0,0,W,16);
+      c.fillStyle="#16181d";c.font="700 56px "+ff;c.fillText("Günlük Hesap Raporu",ML,120);sayin(c,ff,120,34);
+      c.fillStyle="#6b7280";c.font="30px "+ff;
+      c.fillText(new Date().toLocaleDateString("tr-TR",{day:"numeric",month:"long",year:"numeric",weekday:"long"}),ML,170);
+      var bx=[["Toplam işlem",String(n)],["İlk işlem",hm(hist[0].t)],["Son işlem",hm(hist[n-1].t)]];
+      bx.forEach(function(b,j){var x=ML+j*((MR-ML)/3),w=(MR-ML)/3-20;
+        c.fillStyle="#f4f5f7";c.fillRect(x,215,w,120);
+        c.fillStyle="#6b7280";c.font="26px "+ff;c.fillText(b[0],x+22,255);
+        c.fillStyle="#16181d";c.font="700 40px "+ff;c.fillText(b[1],x+22,310)});
+    }else{
+      c.fillStyle="#6b7280";c.font="28px "+ff;c.fillText("Günlük Hesap Raporu – "+dayKey(),ML,110);sayin(c,ff,110,26)}
+    // tablo başlığı
+    c.fillStyle="#16181d";c.fillRect(ML,y-60,MR-ML,56);
+    c.fillStyle="#fff";c.font="700 26px "+ff;
+    c.fillText("#",ML+18,y-22);c.fillText("Saat",ML+120,y-22);c.fillText("İşlem",ML+330,y-22);
+    c.textAlign="right";c.fillText("Sonuç",MR-18,y-22);c.textAlign="left";
+    for(var r=0;r<cap[p];r++,idx++){
+      var h=hist[idx],ry=y+r*rowH;
+      if(r%2===1){c.fillStyle="#f4f5f7";c.fillRect(ML,ry-2,MR-ML,rowH)}
+      c.fillStyle="#6b7280";c.font="26px "+ff;c.fillText(String(idx+1),ML+18,ry+34);
+      c.fillStyle="#16181d";c.fillText(hm(h.t),ML+120,ry+34);
+      c.fillText(trunc(c,disp(h.e),620),ML+330,ry+34);
+      c.font="700 28px "+ff;c.textAlign="right";
+      c.fillText(trunc(c,"= "+fmt(parseFloat(h.r)),380),MR-18,ry+34);c.textAlign="left";
+    }
+    c.strokeStyle="#e3e5ea";c.lineWidth=2;c.beginPath();c.moveTo(ML,y+cap[p]*rowH+4);c.lineTo(MR,y+cap[p]*rowH+4);c.stroke();
+    c.fillStyle="#6b7280";c.font="24px "+ff;
+    c.fillText("Oluşturulma: "+new Date().toLocaleString("tr-TR"),ML,H-90);
+    c.textAlign="right";c.fillText("Sayfa "+(p+1)+" / "+total,MR,H-90);c.textAlign="left";
+    pages.push(cv);
+  }
+  return pages;
+}
+/* Bağımsız PDF üretici: JPEG sayfaları doğrudan PDF'e yazar, dış kütüphane gerekmez */
+function makePdf(cvs){
+  var enc=new TextEncoder(),parts=[],off=0,offs=[],N=cvs.length;
+  function push(x){var u=typeof x==="string"?enc.encode(x):x;parts.push(u);off+=u.length}
+  function obj(n,t){offs[n]=off;push(n+" 0 obj\n"+t+"\nendobj\n")}
+  push("%PDF-1.4\n");
+  obj(1,"<< /Type /Catalog /Pages 2 0 R >>");
+  var kids=[];for(var i=0;i<N;i++)kids.push((3+3*i)+" 0 R");
+  obj(2,"<< /Type /Pages /Kids ["+kids.join(" ")+"] /Count "+N+" >>");
+  for(var i=0;i<N;i++){
+    var bin=atob(cvs[i].toDataURL("image/jpeg",0.92).split(",")[1]),u=new Uint8Array(bin.length);
+    for(var k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);
+    var p=3+3*i;
+    obj(p,"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 "+(p+1)+" 0 R >> >> /Contents "+(p+2)+" 0 R >>");
+    offs[p+1]=off;
+    push((p+1)+" 0 obj\n<< /Type /XObject /Subtype /Image /Width "+cvs[i].width+" /Height "+cvs[i].height+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+u.length+" >>\nstream\n");
+    push(u);push("\nendstream\nendobj\n");
+    var cs="q 595.28 0 0 841.89 0 0 cm /Im0 Do Q";
+    obj(p+2,"<< /Length "+cs.length+" >>\nstream\n"+cs+"\nendstream");
+  }
+  var xo=off,tot=3+3*N;
+  push("xref\n0 "+tot+"\n0000000000 65535 f \n");
+  for(var n=1;n<tot;n++)push(String(offs[n]).padStart(10,"0")+" 00000 n \n");
+  push("trailer\n<< /Size "+tot+" /Root 1 0 R >>\nstartxref\n"+xo+"\n%%EOF");
+  return new Blob(parts,{type:"application/pdf"});
+}
+var pdfBlob=null,pdfName="";
+function vmsg(t){$("vmsg").textContent=t}
+function b64(cb,bl){var r=new FileReader();r.onload=function(){cb(String(r.result).split(",")[1])};r.readAsDataURL(bl||pdfBlob)}
+function savePdf(){
+  if(!pdfBlob)return;
+  if(window.AndroidApp){b64(function(d){try{vmsg(AndroidApp.savePdf(d,pdfName)?"PDF, İndirilenler (Download) klasörüne kaydedildi.":"PDF kaydedilemedi. Depolama izni istendiyse izin verip tekrar deneyin.")}catch(e){vmsg("PDF kaydedilemedi.")}});return}
+  try{
+    var a=document.createElement("a");a.href=URL.createObjectURL(pdfBlob);a.download=pdfName;a.style.display="none";
+    document.body.appendChild(a);a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},60000);
+    vmsg("Kaydetme başlatıldı. Dosya indirilenler klasörüne gelmediyse Paylaş düğmesini deneyin.");
+  }catch(e){vmsg("Kaydedilemedi. Paylaş düğmesini deneyin veya sayfaların ekran görüntüsünü alın.")}
+}
+function sharePdf(){
+  if(!pdfBlob)return;
+  if(window.AndroidApp){b64(function(d){try{AndroidApp.sharePdf(d,pdfName)}catch(e){vmsg("Paylaşım açılamadı.")}});return}
+  try{
+    var f=new File([pdfBlob],pdfName,{type:"application/pdf"});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){
+      navigator.share({files:[f],title:pdfName}).catch(function(){});
+    }else vmsg("Bu cihazda paylaşım desteklenmiyor. Sayfaların ekran görüntüsünü alabilirsiniz.");
+  }catch(e){vmsg("Paylaşım açılamadı.")}
+}
+function showReport(pages){
+  var host=$("pages");host.textContent="";
+  pages.forEach(function(cv){var im=document.createElement("img");im.alt="Rapor sayfası";im.src=cv.toDataURL("image/jpeg",0.85);host.appendChild(im)});
+  $("vw").hidden=false;
+}
+$("vsave").addEventListener("click",savePdf);
+$("vshare").addEventListener("click",sharePdf);
+$("vprint").addEventListener("click",function(){try{window.print()}catch(e){vmsg("Yazdırma bu cihazda kullanılamıyor.")}});
+if(window.AndroidApp)$("vprint").hidden=true;
+$("vclose").addEventListener("click",function(){
+  $("vw").hidden=true;
+  note("Yeni güne temiz bir geçmişle başlamak ister misiniz?",[["Geçmişi temizle",function(){hist=[];save();renderList();hide()}],["Tut",hide]]);
+});
+$("pdf").addEventListener("click",function(){
+  load();if(!hist.length)return;
+  try{
+    var pages=buildPages();
+    pdfBlob=makePdf(pages);pdfName="hesap-gecmisi-"+dayKey()+".pdf";
+    showReport(pages);vmsg(window.AndroidApp?"Rapor hazır. PDF’i kaydetmek veya paylaşmak için düğmelere basın.":"Rapor hazır. PDF’i Kaydet düğmesine basın.");
+    if(!window.AndroidApp)savePdf();
+  }catch(e){note("PDF oluşturulamadı"+(e&&e.message?": "+e.message:"")+".")}
+});
+
+var mode="new",te=new TextEncoder(),td=new TextDecoder();
+function ls(k){try{return localStorage.getItem(k)||""}catch(e){return ""}}
+function lset(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function tb64(u){var x="",i;for(i=0;i<u.length;i+=8192)x+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(x)}
+function fb64(t){var x=atob(t),u=new Uint8Array(x.length),i;for(i=0;i<x.length;i++)u[i]=x.charCodeAt(i);return u}
+function cryptoOk(){return !!(window.crypto&&crypto.subtle)}
+async function sha(t){return tb64(new Uint8Array(await crypto.subtle.digest("SHA-256",te.encode(t))))}
+async function setPass(pw){var salt=tb64(crypto.getRandomValues(new Uint8Array(12)));lset("hesap-ps",salt);lset("hesap-ph",await sha(salt+pw))}
+async function checkPass(pw){return (await sha(ls("hesap-ps")+pw))===ls("hesap-ph")}
+async function kdf(pw,salt){var km=await crypto.subtle.importKey("raw",te.encode(pw),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",salt:salt,iterations:150000,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+function mailOk(m){return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m)}
+function oerr(t){$("nmerr").textContent=t;$("nmerr").hidden=false}
+
+function setWho(){var w=$("who");w.textContent="Kullanıcı: "+userName+" · ";var b=document.createElement("button");b.className="lnk";b.textContent="Değiştir";b.addEventListener("click",function(){askName("edit")});w.appendChild(b)}
+function setMode(m){
+  mode=m;$("nmerr").hidden=true;
+  $("f-new").hidden=(m==="restore");$("f-res").hidden=(m!=="restore");
+  $("pw").hidden=(m==="edit");$("swm").hidden=(m==="edit");
+  $("ovt").textContent=m==="restore"?"Yedekten geri yükle":m==="edit"?"Bilgilerim":"Hoş geldiniz";
+  $("ovs").textContent=m==="restore"?"Kayıtlı e-posta ve şifrenizi yazın, sonra yedek dosyanızı seçin.":m==="edit"?"Ad ve e-posta bilgilerinizi güncelleyebilirsiniz.":"Ad soyad, e-posta ve bir şifre belirleyin. Şifre, yedeğinizi korur.";
+  $("swm").textContent=m==="restore"?"Yeni hesap oluştur":"Daha önce kullandım, yedekten geri yükle";
+}
+function askName(m){
+  setMode(m||"new");$("ov").hidden=false;
+  $("nm").value=userName;$("ml").value=ls("hesap-mail");$("pw").value="";
+  setTimeout(function(){$("nm").focus()},50);
+}
+async function okName(){
+  if(mode==="restore")return doRestore();
+  var v=$("nm").value.replace(/\s+/g," ").trim(),m=$("ml").value.trim(),pw=$("pw").value;
+  if(!v)return oerr("Lütfen ad ve soyadınızı yazın.");
+  if(!mailOk(m))return oerr("Geçerli bir e-posta adresi yazın.");
+  if(mode==="new"){
+    if(pw.length<4)return oerr("Şifre en az 4 karakter olmalı.");
+    if(!cryptoOk())return oerr("Bu cihazda şifreleme desteklenmiyor.");
+    await setPass(pw);
+  }
+  userName=v.slice(0,60);lset("hesap-ad",userName);lset("hesap-mail",m);
+  $("ov").hidden=true;setWho();
+}
+async function doRestore(){
+  var f=$("fl").files[0],m=$("ml2").value.trim().toLowerCase(),pw=$("pw2").value;
+  if(!mailOk(m))return oerr("Geçerli bir e-posta adresi yazın.");
+  if(!pw)return oerr("Şifrenizi yazın.");
+  if(!f)return oerr("Lütfen yedek dosyasını seçin.");
+  if(!cryptoOk())return oerr("Bu cihazda şifreleme desteklenmiyor.");
+  var obj;try{obj=JSON.parse(await f.text())}catch(e){return oerr("Bu dosya geçerli bir yedek değil.")}
+  if(!obj||obj.app!=="hesap"||!obj.ct)return oerr("Bu dosya geçerli bir yedek değil.");
+  if(String(obj.mail||"").toLowerCase()!==m)return oerr("E-posta veya şifre yanlış.");
+  var data;
+  try{
+    var key=await kdf(pw,fb64(obj.salt));
+    data=JSON.parse(td.decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:fb64(obj.iv)},key,fb64(obj.ct))));
+  }catch(e){return oerr("E-posta veya şifre yanlış.")}
+  var n=0;Object.keys(data).forEach(function(k){if(/^hesap-/.test(k)&&k!=="hesap-ph"&&k!=="hesap-ps"){lset(k,String(data[k]));n++}});
+  await setPass(pw);
+  userName=ls("hesap-ad");lset("hesap-mail",m);
+  $("ov").hidden=true;setWho();load();render();renderList();
+  note("Hesabınız ve geçmişiniz geri yüklendi.");
+}
+$("nmok").addEventListener("click",okName);
+$("swm").addEventListener("click",function(){setMode(mode==="restore"?"new":"restore")});
+$("fl").addEventListener("change",function(){var f=$("fl").files[0];$("flname").textContent=f?f.name:""});
+["nm","ml","pw","ml2","pw2"].forEach(function(i){$(i).addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();okName()}})});
+
+/* Yedekleme */
+function berr(t){$("berr").textContent=t;$("berr").hidden=false}
+async function makeBackup(pw){
+  var data={},i,k;
+  for(i=0;i<localStorage.length;i++){k=localStorage.key(i);if(/^hesap-/.test(k)&&k!=="hesap-ph"&&k!=="hesap-ps")data[k]=localStorage.getItem(k)}
+  var salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),key=await kdf(pw,salt);
+  var ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},key,te.encode(JSON.stringify(data))));
+  return JSON.stringify({app:"hesap",v:1,mail:ls("hesap-mail"),salt:tb64(salt),iv:tb64(iv),ct:tb64(ct)});
+}
+async function doBackup(kind){
+  var pw=$("bpw").value;$("berr").hidden=true;
+  if(!pw)return berr("Şifrenizi yazın.");
+  if(!cryptoOk())return berr("Bu cihazda şifreleme desteklenmiyor.");
+  var txt;try{if(!(await checkPass(pw)))return berr("Şifre yanlış.");txt=await makeBackup(pw)}catch(e){return berr("Yedek oluşturulamadı.")}
+  var name="hesap-yedek-"+dayKey()+".json",bl=new Blob([txt],{type:"application/json"});
+  $("bov").hidden=true;$("bpw").value="";
+  if(window.AndroidApp){
+    b64(function(d){try{
+      if(kind==="mail")AndroidApp.shareFile(d,name,"application/json",ls("hesap-mail"),"Hesap Makinesi yedeği");
+      else{AndroidApp.saveFile(d,name,"application/json");note("Yedek İndirilenler klasörüne kaydedildi. Telefon değiştirirseniz veya uygulamayı silerseniz bu dosyayı saklayın.")}
+    }catch(e){note("Yedek oluşturulamadı.")}},bl);
+  }else{
+    var f=null;try{f=new File([bl],name,{type:"application/json"})}catch(e){}
+    if(f&&navigator.canShare&&navigator.canShare({files:[f]})){
+      navigator.share({files:[f],title:name}).catch(function(){});
+      note("Paylaşım menüsünde “Dosyalara Kaydet” veya Mail’i seçin. Bu dosyayı saklayın.");
+    }else{
+      var a=document.createElement("a");a.href=URL.createObjectURL(bl);a.download=name;document.body.appendChild(a);a.click();a.remove();
+      note("Yedek dosyası indirildi.");
+    }
+  }
+}
+$("bk").addEventListener("click",function(){$("berr").hidden=true;$("bpw").value="";$("bov").hidden=false;setTimeout(function(){$("bpw").focus()},50)});
+$("bcancel").addEventListener("click",function(){$("bov").hidden=true});
+$("bsave").addEventListener("click",function(){doBackup("save")});
+$("bmail").addEventListener("click",function(){doBackup("mail")});
+$("bpw").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();doBackup("save")}});
+
+try{if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")}catch(e){}
+userName=ls("hesap-ad");
+if(userName&&ls("hesap-mail")&&ls("hesap-ph"))setWho();else askName("new");
+load();render();renderList();
+})();
+</script>
+</body>
+</html>
